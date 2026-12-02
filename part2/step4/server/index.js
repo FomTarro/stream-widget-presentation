@@ -2,9 +2,13 @@ const express = require('express');
 const path = require('path')
 const childProcess = require('node:child_process');
 const fs = require('fs');
-const { WebSocket } = require('node:http');
+const { WebSocket, createServer } = require('http');
+const { WebSocketServer } = require('ws');
 
 const app = express();
+const server = createServer(app);
+const wss = new WebSocketServer({ server: server });
+
 const PORT = 3000;
 const TOKEN_PATH = path.join(getFilePath(), 'config.json'); 
 
@@ -15,9 +19,6 @@ var client_secret;
 var scopes;
 
 var user_id;
-
-// Serve everything inside the 'public' directory
-app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/auth/twitch', async (req, res) => {
   const code = req.query.code;
@@ -45,7 +46,7 @@ app.get('/auth/twitch', async (req, res) => {
   }
 });
 
-app.listen(PORT, async () => {
+server.listen(PORT, async () => {
   console.log(`Server running at http://localhost:${PORT}/`);
   await readToken();
 });
@@ -63,9 +64,9 @@ function writeToken(){
     refresh: refresh ?? 'NO_REFRESH',
     client_id: client_id ?? 'NO_CLIENT_ID',
     client_secret: client_secret ?? 'NO_CLIENT_SECRET',
-    scopes: scopes ?? ['chat:read']
+    scopes: scopes ?? ['user:read:chat']
   }, null, 2));
-  openUrl(TOKEN_PATH);
+  //openUrl(TOKEN_PATH);
 }
 
 async function readToken(){
@@ -124,7 +125,7 @@ async function validateToken(){
       }
     }catch(e2){
       console.log('Refresh failed, requesting new token from user login!');
-      openUrl(`https://id.twitch.tv/oauth2/authorize?client_id=${client_id}&response_type=code&redirect_uri=http://localhost:${PORT}/auth/twitch`);
+      openUrl(`https://id.twitch.tv/oauth2/authorize?client_id=${client_id}&response_type=code&scope=${encodeURIComponent(scopes)}&redirect_uri=http://localhost:${PORT}/auth/twitch`);
     }
   }
 }
@@ -144,6 +145,32 @@ function subscribeToEventSub(){
     if('session_welcome' === data.metadata.message_type){
       const id = data.payload.session.id;
       console.log("EventSub ID received!");
+      const subscription = await fetch('https://api.twitch.tv/helix/eventsub/subscriptions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Client-Id': client_id,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          type: "channel.chat.message",
+          version: 1,
+          condition: {
+            broadcaster_user_id:  user_id,
+            user_id: user_id,
+          },
+          transport: {
+            method: "websocket",
+            session_id: id
+          }
+        })
+      });
+      console.log(await subscription.text());
+    }else if('notification' === data.metadata.message_type){
+      console.log(data.payload);
+      for(const client of wss.clients){
+        client.send(JSON.stringify(data));
+      }
     }
   }
 }
