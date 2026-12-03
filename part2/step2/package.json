@@ -1,0 +1,29 @@
+{
+  "name": "stream-widget-presentation",
+  "version": "1.0.0",
+  "description": "Local HTTP server for consuming and storing auth tokens. ",
+  "keywords": [
+    "js",
+    "node",
+    "streaming",
+    "twitch"
+  ],
+  "homepage": "https://github.com/FomTarro/stream-widget-presentation#readme",
+  "bugs": {
+    "url": "https://github.com/FomTarro/stream-widget-presentation/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FomTarro/stream-widget-presentation.git"
+  },
+  "license": "MIT",
+  "author": "Skeletom",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "test"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
