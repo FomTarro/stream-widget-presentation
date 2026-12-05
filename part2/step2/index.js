@@ -1,5 +1,5 @@
 const express = require('express');
-const { join } = require('path')
+const { join, resolve } = require('path')
 const { writeFileSync, existsSync, readFileSync } = require('fs');
 const { createServer } = require('http');
 
@@ -34,10 +34,11 @@ server.listen(PORT, async () => {
 const CONFIG_PATH = join(getFilePath(), 'config.json'); 
 
 function getFilePath(){
-  return process.env.APPDATA || 
-    (process.platform == 'darwin' 
-    ? process.env.HOME + '/Library/Preferences' 
-    : process.env.HOME + "/.local/share")
+  return resolve('..');
+  // return process.env.APPDATA || 
+  //   (process.platform == 'darwin' 
+  //   ? process.env.HOME + '/Library/Preferences' 
+  //   : process.env.HOME + "/.local/share")
 }
 
 function writeConfig(){

@@ -1,0 +1,12 @@
+.chat-message {
+    animation: slide 0.5s forwards;
+}
+
+.chat-username {
+    font-weight: bold;
+}
+
+@keyframes slide {
+    0% { transform: translateX(100%)}
+    100% { transform: translateX(0); }
+}

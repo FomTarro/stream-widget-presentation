@@ -1,5 +1,5 @@
 const express = require('express');
-const { join } = require('path')
+const { join, resolve } = require('path')
 const { exec } = require('node:child_process');
 const { writeFileSync, existsSync, readFileSync } = require('fs');
 const { createServer } = require('http');
@@ -57,10 +57,11 @@ server.listen(PORT, async () => {
 const CONFIG_PATH = join(getFilePath(), 'config.json'); 
 
 function getFilePath(){
-  return process.env.APPDATA || 
-    (process.platform == 'darwin' 
-    ? process.env.HOME + '/Library/Preferences' 
-    : process.env.HOME + "/.local/share")
+  return resolve('..');
+  // return process.env.APPDATA || 
+  //   (process.platform == 'darwin' 
+  //   ? process.env.HOME + '/Library/Preferences' 
+  //   : process.env.HOME + "/.local/share")
 }
 
 function writeConfig(){
@@ -101,7 +102,15 @@ async function validateToken(){
       console.log('Token is valid!');
       const response = JSON.parse(await validation.text());
       user_id = response.user_id;
-      writeConfig();
+      const ourScopes = new Set(scopes);
+      const theirScopes = new Set(response.scopes);
+      const sameScopes = ourScopes.size === theirScopes.size 
+      && [...ourScopes].every(val => theirScopes.has(val));
+      if(!sameScopes){
+        getNewToken();
+      }else{
+        writeConfig();
+      }
     }else{
       throw validation.statusText
     }
@@ -132,15 +141,19 @@ async function validateToken(){
     }catch(e2){
       // If all else fails, request that the user makes a new token
       console.log('Refresh failed, requesting new token from user login!');
-      openUrl(
-        'https://id.twitch.tv/oauth2/authorize'
-        + `?client_id=${client_id}`
-        + '&response_type=code'
-        + `&scope=${encodeURIComponent(scopes)}`
-        + `&redirect_uri=http://localhost:${PORT}/auth/twitch`
-      );
+      getNewToken();
     }
   }
+}
+
+function getNewToken(){
+  openUrl(
+    'https://id.twitch.tv/oauth2/authorize'
+    + `?client_id=${client_id}`
+    + '&response_type=code'
+    + `&scope=${encodeURIComponent(scopes)}`
+    + `&redirect_uri=http://localhost:${PORT}/auth/twitch`
+  );
 }
 
 // Helper function to automatically open the login request page
